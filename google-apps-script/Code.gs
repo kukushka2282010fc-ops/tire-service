@@ -87,7 +87,8 @@ function createHotel(p) {
   });
   const months = parseInt(p.months, 10);
   if (HOTEL_PRICES.monthOptions.indexOf(months) < 0) throw new Error('Срок хранения: 1–6 или 12 месяцев');
-  const qty = Math.min(8, Math.max(1, parseInt(p.qty, 10)));
+  const qty = parseInt(p.qty, 10);
+  if (qty !== 4 && qty !== 8) throw new Error('Количество колёс: 4 или 8');
   const start = new Date();
   const end = new Date(start); end.setMonth(end.getMonth() + months);
   const total = calcPrice(months, p.type, p.diameter, qty);
