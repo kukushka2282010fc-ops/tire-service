@@ -8,7 +8,7 @@ const ADMIN_PASSWORD = '6135';            // пароль администрат
 const TZ = Session.getScriptTimeZone() || 'Asia/Yekaterinburg';
 
 const HOTEL_PRICES = {                      // должно совпадать с js/config.js
-  tiresOnly: 500, withRims: 500,
+  tiresOnly: 500, withRims: 500, rimsOnly: 500,
   monthOptions: [1, 2, 3, 4, 5, 6, 12],
   discounts: [{ from: 6, percent: 50 }]
 };
@@ -82,13 +82,14 @@ function createBooking(p) {
 }
 
 function createHotel(p) {
-  ['name', 'phone', 'car', 'diameter', 'type', 'qty', 'season', 'months'].forEach(k => {
+  ['name', 'phone', 'car', 'diameter', 'type', 'qty', 'months'].forEach(k => {
     if (p[k] === undefined || String(p[k]).trim() === '') throw new Error('Не заполнено поле: ' + k);
   });
   const months = parseInt(p.months, 10);
   if (HOTEL_PRICES.monthOptions.indexOf(months) < 0) throw new Error('Срок хранения: 1–6 или 12 месяцев');
   const qty = parseInt(p.qty, 10);
-  if (qty !== 4 && qty !== 8) throw new Error('Количество колёс: 4 или 8');
+  if (qty !== 4 && qty !== 8) throw new Error('Количество: 4 или 8');
+  const season = clean(p.season || '—') || '—';
   const start = new Date();
   const end = new Date(start); end.setMonth(end.getMonth() + months);
   const total = calcPrice(months, p.type, p.diameter, qty);
@@ -103,10 +104,10 @@ function createHotel(p) {
     const r = sh.getLastRow() + 1;
     sh.getRange(r, 11, 1, 2).setNumberFormat('@');
     sh.getRange(r, 1, 1, 15).setValues([[id, start, clean(p.name), clean(p.phone), clean(p.car), clean(p.diameter),
-      clean(p.type), qty, clean(p.season), months, s, en, total, clean(p.comment), 'Принято']]);
+      clean(p.type), qty, season, months, s, en, total, clean(p.comment), 'Принято']]);
   } finally { lock.releaseLock(); }
   return { ok: true, hotel: { id: id, name: p.name, car: p.car, months: months, qty: qty, type: p.type,
-    season: p.season, diameter: p.diameter, start: s, end: en, total: total, status: 'Принято' } };
+    season: season, diameter: p.diameter, start: s, end: en, total: total, status: 'Принято' } };
 }
 
 function getAdminData() {
@@ -174,7 +175,11 @@ function getSheet(name) {
   return sh;
 }
 function calcPrice(months, type, diameter, qty) {
-  const per = type === 'Шины с дисками' ? HOTEL_PRICES.withRims : HOTEL_PRICES.tiresOnly;
+  const per = type === 'Шины с дисками'
+    ? HOTEL_PRICES.withRims
+    : type === 'Только диски'
+      ? HOTEL_PRICES.rimsOnly
+      : HOTEL_PRICES.tiresOnly;
   let disc = 0;
   HOTEL_PRICES.discounts.forEach(x => { if (months >= x.from) disc = Math.max(disc, x.percent); });
   return Math.round(per * (qty / 4) * months * (1 - disc / 100));
