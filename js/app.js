@@ -24,6 +24,8 @@ $('#cPhone').href = 'tel:' + CONFIG.COMPANY.phone.replace(/[^\d+]/g, '');
 $('#cAddr').textContent = CONFIG.COMPANY.address;
 $('#cHours').textContent = CONFIG.COMPANY.hours;
 if (IS_DEMO) $('#demoBadge').hidden = false;
+$$('[data-social]').forEach((a) => { a.href = CONFIG.SOCIAL[a.dataset.social] || '#'; });
+$('#statPosts').nextElementSibling.textContent = CONFIG.POSTS.length === 1 ? 'пост' : CONFIG.POSTS.length < 5 ? 'поста' : 'постов';
 
 addEventListener('scroll', () => $('#nav').classList.toggle('scrolled', scrollY > 20), { passive: true });
 
@@ -64,7 +66,7 @@ $$('[data-chips="diameter"]').forEach((box) => {
 });
 
 // Селекты месяцев
-const monthOpts = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1} мес.</option>`).join('');
+const monthOpts = CONFIG.HOTEL.MONTH_OPTIONS.map((m) => `<option value="${m}">${m} мес.</option>`).join('');
 $$('select[name=h_months], #hotelMonths').forEach((s) => { s.innerHTML = monthOpts; s.value = '6'; });
 
 function validate(form, extra = {}) {
@@ -228,18 +230,19 @@ bf.addEventListener('submit', async (e) => {
 
 /* ================= Шинный отель ================= */
 const calc = { months: 6, type: 'Шины с дисками' };
+const MO = CONFIG.HOTEL.MONTH_OPTIONS;
 function renderCalc() {
   const r = $('#calcMonths');
-  r.style.setProperty('--p', ((calc.months - 1) / 11) * 100 + '%');
+  r.max = MO.length; r.value = MO.indexOf(calc.months) + 1;
+  r.style.setProperty('--p', ((r.value - 1) / (MO.length - 1)) * 100 + '%');
   $('#calcMonthsLabel').textContent = calc.months + ' мес.';
-  const p = calcHotelPrice({ months: calc.months, type: calc.type, diameter: 'R16', qty: 4 });
+  const p = calcHotelPrice({ months: calc.months, type: calc.type, qty: 4 });
   animateNumber($('#calcTotal'), p.total);
   const start = fmtDate(new Date());
   $('#calcRows').innerHTML = `
     <div><span>Комплект 4 колеса, в месяц</span><span>${money(p.perMonth)} ₽</span></div>
-    ${p.discount ? `<div><span>Скидка за срок</span><span>−${p.discount}%</span></div>` : ''}
-    <div><span>Хранение до</span><span>${humanDate(addMonths(start, calc.months))}</span></div>
-    <div><span>R${CONFIG.HOTEL.LARGE_FROM}+</span><span>+${CONFIG.HOTEL.LARGE_SURCHARGE} ₽/мес.</span></div>`;
+    <div><span>Скидка (при 6 или 12 мес.)</span><span>${p.discount ? '−' + p.discount + '%' : '—'}</span></div>
+    <div><span>Хранение до</span><span>${humanDate(addMonths(start, calc.months))}</span></div>`;
 }
 function animateNumber(el, to) {
   const from = +el.dataset.v || 0; el.dataset.v = to;
@@ -251,7 +254,7 @@ function animateNumber(el, to) {
   };
   requestAnimationFrame(step);
 }
-$('#calcMonths').addEventListener('input', (e) => { calc.months = +e.target.value; $('#hotelMonths').value = calc.months; renderCalc(); updateHotelFormPrice(); });
+$('#calcMonths').addEventListener('input', (e) => { calc.months = MO[+e.target.value - 1]; $('#hotelMonths').value = calc.months; renderCalc(); updateHotelFormPrice(); });
 $('#calcType').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   $$('#calcType button').forEach((x) => x.classList.toggle('active', x === b));
@@ -265,7 +268,7 @@ function updateHotelFormPrice() {
   $('#hotelFormPrice').innerHTML = `Стоимость: <b>${money(p.total)} ₽</b>${p.discount ? ` (скидка ${p.discount}%)` : ''} · хранение с ${humanDate(start)} по ${humanDate(addMonths(start, hf.months.value))}`;
 }
 hf.addEventListener('change', (e) => {
-  if (e.target.name === 'months') { calc.months = +e.target.value; $('#calcMonths').value = calc.months; renderCalc(); }
+  if (e.target.name === 'months') { calc.months = +e.target.value; renderCalc(); }
   if (e.target.name === 'type') { calc.type = e.target.value; $$('#calcType button').forEach((x) => x.classList.toggle('active', x.dataset.v === calc.type)); renderCalc(); }
   updateHotelFormPrice();
 });

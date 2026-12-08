@@ -10,11 +10,9 @@ const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 const delay = (ms = 350) => new Promise((r) => setTimeout(r, ms));
 const genId = (p) => p + '-' + Date.now().toString(36).toUpperCase().slice(-5) + Math.random().toString(36).slice(2, 4).toUpperCase();
 
-export function calcHotelPrice({ months, type, diameter, qty = 4 }) {
+export function calcHotelPrice({ months, type, qty = 4 }) {
   const H = CONFIG.HOTEL;
-  let perSet = type === 'Шины с дисками' ? H.PRICE_WITH_RIMS : H.PRICE_TIRES_ONLY;
-  const d = parseInt(String(diameter).replace(/\D/g, ''), 10) || 0;
-  if (d >= H.LARGE_FROM) perSet += H.LARGE_SURCHARGE;
+  const perSet = type === 'Шины с дисками' ? H.PRICE_WITH_RIMS : H.PRICE_TIRES_ONLY;
   const base = perSet * (qty / 4) * months;
   const disc = H.DISCOUNTS.filter((x) => months >= x.from).reduce((m, x) => Math.max(m, x.percent), 0);
   return { base: Math.round(base), discount: disc, total: Math.round(base * (1 - disc / 100)), perMonth: Math.round(perSet * qty / 4) };
