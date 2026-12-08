@@ -229,18 +229,18 @@ bf.addEventListener('submit', async (e) => {
 });
 
 /* ================= Шинный отель ================= */
-const calc = { months: 6, type: 'Шины с дисками' };
+const calc = { months: 6, type: 'Шины с дисками', qty: 4 };
 const MO = CONFIG.HOTEL.MONTH_OPTIONS;
 function renderCalc() {
   const r = $('#calcMonths');
   r.max = MO.length; r.value = MO.indexOf(calc.months) + 1;
   r.style.setProperty('--p', ((r.value - 1) / (MO.length - 1)) * 100 + '%');
   $('#calcMonthsLabel').textContent = calc.months + ' мес.';
-  const p = calcHotelPrice({ months: calc.months, type: calc.type, qty: 4 });
+  const p = calcHotelPrice({ months: calc.months, type: calc.type, qty: calc.qty });
   animateNumber($('#calcTotal'), p.total);
   const start = fmtDate(new Date());
   $('#calcRows').innerHTML = `
-    <div><span>Комплект 4 колеса, в месяц</span><span>${money(p.perMonth)} ₽</span></div>
+    <div><span>Комплект ${calc.qty} ${calc.qty === 4 ? 'колеса' : 'колёс'}, в месяц</span><span>${money(p.perMonth)} ₽</span></div>
     <div><span>Скидка (при 6 или 12 мес.)</span><span>${p.discount ? '−' + p.discount + '%' : '—'}</span></div>
     <div><span>Хранение до</span><span>${humanDate(addMonths(start, calc.months))}</span></div>`;
 }
@@ -260,6 +260,14 @@ $('#calcType').addEventListener('click', (e) => {
   $$('#calcType button').forEach((x) => x.classList.toggle('active', x === b));
   calc.type = b.dataset.v; $('#hotelType').value = calc.type; renderCalc(); updateHotelFormPrice();
 });
+$('#calcQty')?.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  $$('#calcQty button').forEach((x) => x.classList.toggle('active', x === b));
+  calc.qty = +b.dataset.v;
+  const qtyEl = $('#hotelQty') || hf.qty;
+  if (qtyEl) qtyEl.value = calc.qty;
+  renderCalc(); updateHotelFormPrice();
+});
 
 const hf = $('#hotelForm');
 function updateHotelFormPrice() {
@@ -270,6 +278,7 @@ function updateHotelFormPrice() {
 hf.addEventListener('change', (e) => {
   if (e.target.name === 'months') { calc.months = +e.target.value; renderCalc(); }
   if (e.target.name === 'type') { calc.type = e.target.value; $$('#calcType button').forEach((x) => x.classList.toggle('active', x.dataset.v === calc.type)); renderCalc(); }
+  if (e.target.name === 'qty') { calc.qty = +e.target.value; $$('#calcQty button').forEach((x) => x.classList.toggle('active', +x.dataset.v === calc.qty)); renderCalc(); }
   updateHotelFormPrice();
 });
 hf.addEventListener('submit', async (e) => {
@@ -284,7 +293,7 @@ hf.addEventListener('submit', async (e) => {
       ['ID заявки', h.id], ['Автомобиль', h.car], ['Комплект', `${h.qty} шт. · ${h.type} · ${h.diameter}`], ['Сезон', h.season],
       ['Хранение', `${humanDate(h.start)} — ${humanDate(h.end)}`], ['Сумма', money(h.total) + ' ₽'],
     ]);
-    hf.reset(); $$('.chip', hf).forEach((c) => c.classList.remove('active')); hf.months.value = calc.months; hf.type.value = calc.type;
+    hf.reset(); $$('.chip', hf).forEach((c) => c.classList.remove('active')); hf.months.value = calc.months; hf.type.value = calc.type; hf.qty.value = calc.qty;
     updateHotelFormPrice();
   } catch (err) { $('#hotelError').textContent = err.message; }
   finally { btn.disabled = false; btn.textContent = 'Оставить заявку'; }
