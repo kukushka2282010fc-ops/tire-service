@@ -231,6 +231,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   .grid-4{grid-template-columns:1fr 1fr}
   .booking-grid,.hotel-grid{grid-template-columns:1fr}
   .calc{position:static}
+  .contacts{grid-template-columns:1fr;gap:22px}
+  .contacts .big{white-space:normal}
   .row{grid-template-columns:1fr 1fr}
   .row-actions{grid-column:1/-1;justify-content:flex-start}
   .admin-filters{grid-template-columns:1fr 1fr}
