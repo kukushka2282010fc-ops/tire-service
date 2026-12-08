@@ -4,12 +4,13 @@
  */
 
 // ===== НАСТРОЙКИ =====
-const ADMIN_PASSWORD = 'change-me-2026';   // ← обязательно смените!
-const TZ = Session.getScriptTimeZone() || 'Europe/Moscow';
+const ADMIN_PASSWORD = '6135';            // пароль администратора
+const TZ = Session.getScriptTimeZone() || 'Asia/Yekaterinburg';
 
 const HOTEL_PRICES = {                      // должно совпадать с js/config.js
-  tiresOnly: 500, withRims: 700, largeSurcharge: 150, largeFrom: 19,
-  discounts: [{ from: 6, percent: 10 }, { from: 12, percent: 20 }]
+  tiresOnly: 500, withRims: 500,
+  monthOptions: [1, 2, 3, 4, 5, 6, 12],
+  discounts: [{ from: 6, percent: 50 }]
 };
 
 const SHEETS = {
@@ -84,7 +85,8 @@ function createHotel(p) {
   ['name', 'phone', 'car', 'diameter', 'type', 'qty', 'season', 'months'].forEach(k => {
     if (p[k] === undefined || String(p[k]).trim() === '') throw new Error('Не заполнено поле: ' + k);
   });
-  const months = Math.min(12, Math.max(1, parseInt(p.months, 10)));
+  const months = parseInt(p.months, 10);
+  if (HOTEL_PRICES.monthOptions.indexOf(months) < 0) throw new Error('Срок хранения: 1–6 или 12 месяцев');
   const qty = Math.min(8, Math.max(1, parseInt(p.qty, 10)));
   const start = new Date();
   const end = new Date(start); end.setMonth(end.getMonth() + months);
@@ -171,9 +173,7 @@ function getSheet(name) {
   return sh;
 }
 function calcPrice(months, type, diameter, qty) {
-  let per = type === 'Шины с дисками' ? HOTEL_PRICES.withRims : HOTEL_PRICES.tiresOnly;
-  const dm = parseInt(String(diameter).replace(/\D/g, ''), 10) || 0;
-  if (dm >= HOTEL_PRICES.largeFrom) per += HOTEL_PRICES.largeSurcharge;
+  const per = type === 'Шины с дисками' ? HOTEL_PRICES.withRims : HOTEL_PRICES.tiresOnly;
   let disc = 0;
   HOTEL_PRICES.discounts.forEach(x => { if (months >= x.from) disc = Math.max(disc, x.percent); });
   return Math.round(per * (qty / 4) * months * (1 - disc / 100));
